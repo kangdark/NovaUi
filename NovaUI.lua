@@ -621,10 +621,19 @@ function Nova:CreateWindow(title, subtitle, options)
     local theme = options.Theme
     if theme then self:SetTheme(theme) end
 
-    local W    = options.Width    or 560
-    local H    = options.Height   or 420
-    local posX = options.X or (workspace.CurrentCamera.ViewportSize.X / 2 - W / 2)
-    local posY = options.Y or (workspace.CurrentCamera.ViewportSize.Y / 2 - H / 2)
+    -- Auto-scale to screen size (mobile-friendly)
+    local screenW = workspace.CurrentCamera.ViewportSize.X
+    local screenH = workspace.CurrentCamera.ViewportSize.Y
+    local isMobile = screenW < 700
+
+    local defaultW = isMobile and math.min(340, screenW - 20) or 560
+    local defaultH = isMobile and math.min(320, screenH - 60) or 420
+
+    local W = math.min(options.Width  or defaultW, screenW - 10)
+    local H = math.min(options.Height or defaultH, screenH - 10)
+
+    local posX = options.X or (screenW / 2 - W / 2)
+    local posY = options.Y or (screenH / 2 - H / 2)
 
     local win = setmetatable({}, Window)
     win._id         = Util.UID()
@@ -740,7 +749,8 @@ function Nova:CreateWindow(title, subtitle, options)
     -- ── Tab bar ─────────────────────────────────────
     local tabBar = Instance.new("Frame")
     tabBar.Name             = "TabBar"
-    tabBar.Size             = UDim2.new(0, 140, 1, -52)
+    local tabBarW = isMobile and 100 or 140
+    tabBar.Size             = UDim2.new(0, tabBarW, 1, -52)
     tabBar.Position         = UDim2.fromOffset(0, 52)
     tabBar.BackgroundColor3 = T.TabBar
     tabBar.ZIndex           = 11
@@ -758,7 +768,7 @@ function Nova:CreateWindow(title, subtitle, options)
     -- Separator between tabbar and content
     local sep = Instance.new("Frame")
     sep.Size             = UDim2.new(0, 1, 1, -52)
-    sep.Position         = UDim2.fromOffset(140, 52)
+    sep.Position         = UDim2.fromOffset(tabBarW, 52)
     sep.BackgroundColor3 = T.Separator
     sep.ZIndex           = 11
     sep.Parent           = frame
@@ -766,8 +776,8 @@ function Nova:CreateWindow(title, subtitle, options)
     -- ── Content area ────────────────────────────────
     local contentArea = Instance.new("Frame")
     contentArea.Name             = "ContentArea"
-    contentArea.Size             = UDim2.new(1, -141, 1, -52)
-    contentArea.Position         = UDim2.fromOffset(141, 52)
+    contentArea.Size             = UDim2.new(1, -(tabBarW+1), 1, -52)
+    contentArea.Position         = UDim2.fromOffset(tabBarW+1, 52)
     contentArea.BackgroundTransparency = 1
     contentArea.ClipsDescendants = true
     contentArea.ZIndex           = 11
@@ -786,7 +796,7 @@ function Nova:CreateWindow(title, subtitle, options)
     local rhCorner = Instance.new("UICorner", resizeHandle)
     rhCorner.CornerRadius = UDim.new(0, 3)
     resizeHandle.Parent = frame
-    MakeResizable(resizeHandle, frame, 380, 280)
+    MakeResizable(resizeHandle, frame, isMobile and 280 or 380, isMobile and 220 or 280)
 
     -- ── Minimize key ─────────────────────────────────
     if options.MinimizeKey then
